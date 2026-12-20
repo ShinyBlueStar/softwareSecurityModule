@@ -1,5 +1,7 @@
 # SSM (Security Session Manager)
 
+[![SSM tests](https://github.com/ShinyBlueStar/softwareSecurityModule/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ShinyBlueStar/softwareSecurityModule/actions/workflows/tests.yml)
+
 SSM is a Spring Boot microservice that manages card security operations — generating and
 validating **PIN**, **OTP**, and **CVV2** — for the banking platform. It is a thin
 orchestration layer: session lifecycle, locking, retry policy, rate limiting, and audit
@@ -130,18 +132,35 @@ instance name `vaultService`) so a slow or failing Vault service degrades gracef
 
 ## Testing
 
-JUnit 5 + Mockito + AssertJ unit tests cover the highest-risk logic: the request
-validators, `CardServiceImpl` orchestration (session/lock/retry paths), `CvvServiceImpl`,
-`CardDataMapper`, and a regression test for the `LockStateRepositoryImpl.release()` fix
-below. Run with:
+Run `mvn test` with Java 21. JUnit and Mockito tests exercise PIN, OTP and CVV flows,
+session expiry, retry limits, locking, request validation, mapping and date boundaries.
+Standalone MockMvc tests cover controller behavior. Persistence tests mock dependencies.
+A loopback HTTP server simulates the external Vault service, which handles cryptographic
+operations. These tests do not exercise live Vault, Redis or database deployments.
 
-```bash
-mvn test
-```
+Run `bash .github/coverage.sh` with Maven, Python 3, curl and shasum for a clean test
+run and combined JaCoCo report. Open `target/coverage/index.html` for line details.
+GitHub Actions publishes HTML and XML in the **ssm-coverage** artifact for 14 days.
 
-This is a starting baseline, not full coverage — the infrastructure/JPA layer and the
-REST controllers don't have tests yet (would need `@DataJpaTest`/Testcontainers for the
-former and `@WebMvcTest`/MockMvc for the latter).
+### Local results (Java 21, 20 December 2026)
+
+**103 passed** · 0 failures · 0 errors · 0 skipped
+
+| Scope | Lines | Branches |
+| --- | ---: | ---: |
+| All modules | 51.9% (1264/2435) | 39.6% (360/908) |
+| VaultRepositoryImpl | 83.6% (122/146) | 55.2% (32/58) |
+| SsmDomainServiceImpl | 0.0% (0/2) | — |
+| AuditServiceImpl | 0.0% (0/12) | 0.0% (0/4) |
+| CardServiceImpl | 74.2% (72/97) | 61.8% (21/34) |
+| CvvServiceImpl | 61.3% (38/62) | 58.3% (7/12) |
+| LockServiceImpl | 100.0% (29/29) | 83.3% (5/6) |
+| OtpServiceImpl | 100.0% (71/71) | 85.3% (29/34) |
+| PinServiceImpl | 88.1% (52/59) | 75.0% (6/8) |
+| RateLimitServiceImpl | 85.7% (24/28) | 75.0% (6/8) |
+| RetryPolicyServiceImpl | 88.0% (22/25) | 100.0% (6/6) |
+| SessionServiceImpl | 97.1% (33/34) | 88.9% (16/18) |
+| StatusServiceImpl | 0.0% (0/36) | 0.0% (0/30) |
 
 ## Kubernetes
 
